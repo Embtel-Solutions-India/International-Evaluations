@@ -43,7 +43,9 @@ export default function Leaderboard() {
   const { user } = useAuth();
   const role = normalizeRole(user?.role);
   const isGlobalViewer = role === "superadmin" || role === "overall_admin" || isHrRole(role);
-  const team = role === "superadmin" ? "CEO" : role === "overall_admin" ? "Overall" : isHrRole(role) ? "HR" : user?.team;
+  const rawTeam = user?.team;
+  const team = role === "superadmin" ? "CEO" : role === "overall_admin" ? "Overall" : isHrRole(role) ? "HR" : rawTeam;
+  const normalizedTeam = (team === "Development" || team === "Professors") ? "Production" : team;
 
   const [salesData, setSalesData] = useState([]);
   const [marketingData, setMarketingData] = useState([]);
@@ -60,7 +62,7 @@ export default function Leaderboard() {
   const isFirstFetch = useRef(true);
 
   useEffect(() => {
-    const allowedAdminTeams = ["Sales", "Marketing", "Production"];
+    const allowedAdminTeams = ["Sales", "Marketing", "Production", "Development", "Professors"];
     if (user?.role === "admin" && !allowedAdminTeams.includes(user.team)) {
       navigate("/", { replace: true });
     }
@@ -86,11 +88,11 @@ export default function Leaderboard() {
         setMarketingData(marketingRes.leaderboard || []);
         setProductionData(productionRes.leaderboard || []);
       });
-    } else if (team === "Marketing") {
+    } else if (normalizedTeam === "Marketing") {
       fetchPromise = getMarketingLeaderboard({ metric: marketingMetric, period }).then(
         (res) => setSingleData(res.leaderboard || [])
       );
-    } else if (team === "Production") {
+    } else if (normalizedTeam === "Production") {
       fetchPromise = getProductionLeaderboard({ metric: productionMetric, period }).then(
         (res) => setSingleData(res.leaderboard || [])
       );
@@ -104,7 +106,7 @@ export default function Leaderboard() {
       if (isInit) setLoading(false);
       setFetching(false);
     });
-  }, [isGlobalViewer, marketingMetric, period, salesMetric, productionMetric, team]);
+  }, [isGlobalViewer, marketingMetric, period, salesMetric, productionMetric, normalizedTeam]);
 
   const formatValue = (metric, val) => {
     if (metric === "dealValue" || metric === "campaignCost")
@@ -224,7 +226,7 @@ export default function Leaderboard() {
         </div>
       ) : (
         <div className="max-w-3xl mx-auto">
-          {team === "Marketing"
+          {normalizedTeam === "Marketing"
             ? renderBoard(
                 "Marketing Leaderboard",
                 singleData,
@@ -232,7 +234,7 @@ export default function Leaderboard() {
                 setMarketingMetric,
                 MARKETING_METRICS,
               )
-            : team === "Production"
+            : normalizedTeam === "Production"
             ? renderBoard(
                 "Production Leaderboard",
                 singleData,

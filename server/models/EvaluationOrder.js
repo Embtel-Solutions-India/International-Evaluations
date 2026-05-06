@@ -112,16 +112,24 @@ evaluationOrderSchema.virtual('isOverdue').get(function () {
 evaluationOrderSchema.set('toJSON', { virtuals: true });
 evaluationOrderSchema.set('toObject', { virtuals: true });
 
-evaluationOrderSchema.pre('save', async function (next) {
+evaluationOrderSchema.pre('save', async function () {
   if (!this.orderId) {
     const year = new Date().getFullYear();
-    const rand = String(Math.floor(1000 + Math.random() * 9000));
-    this.orderId = `IE-${year}-${rand}`;
+    let attempts = 0;
+    let candidate;
+    do {
+      const rand = String(Math.floor(1000 + Math.random() * 9000));
+      candidate = `IE-${year}-${rand}`;
+      attempts += 1;
+      if (attempts > 20) {
+        throw new Error('Failed to generate unique order ID');
+      }
+    } while (await this.constructor.exists({ orderId: candidate }));
+    this.orderId = candidate;
   }
   if (this.isModified('stage') && !this.isNew) {
     this.stageEnteredAt = new Date();
   }
-  next();
 });
 
 evaluationOrderSchema.index({ assignedSalesRep: 1 });

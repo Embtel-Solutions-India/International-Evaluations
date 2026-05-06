@@ -20,6 +20,7 @@ import {
   Upload,
   Mail,
   GraduationCap,
+  UsersRound,
 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth.js";
 import { normalizeRole, isDocTeamMember } from "../../utils/roles.js";
@@ -28,6 +29,7 @@ import { toggleSidebar } from "../../store/uiSlice.js";
 const ALL_ROLES = ["user", "admin", "superadmin", "overall_admin", "hr_admin", "hr_user"];
 const ADMIN_UP  = ["admin", "superadmin"];
 const SA_ONLY   = ["superadmin"];
+const HR_UP     = ["superadmin", "hr_admin"];
 
 const navItems = [
   { to: "/",           label: "Dashboard",        Icon: LayoutDashboard, end: true, roles: ALL_ROLES },
@@ -42,7 +44,8 @@ const navItems = [
   { to: "/eod",        label: "EOD Reports",       Icon: FileText,                  roles: ALL_ROLES },
   { to: "/team",       label: "Team View",         Icon: Users,                     roles: ADMIN_UP  },
   { to: "/settings",   label: "Settings",          Icon: Settings,                  roles: ADMIN_UP  },
-  { to: "/hr",         label: "HR Portal",         Icon: Briefcase,                 roles: SA_ONLY   },
+  { to: "/hr",         label: "HR Portal",         Icon: Briefcase,  end: true,       roles: HR_UP     },
+  { to: "/hr/users",   label: "Employees",         Icon: UsersRound,                roles: HR_UP     },
   { to: "/audit",      label: "Audit Log",         Icon: ShieldCheck,               roles: SA_ONLY   },
   { to: "/users",      label: "User Management",   Icon: UserCog,                   roles: SA_ONLY   },
 ];

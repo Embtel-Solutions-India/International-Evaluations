@@ -32,7 +32,7 @@ exports.updateMe = async (req, res, next) => {
     const { name, password } = req.body;
     const user = await User.findById(req.user._id);
     if (name) user.name = name;
-    if (password) user.passwordHash = await bcrypt.hash(password, 12);
+    if (password) user.passwordHash = password;
     await user.save();
     res.json(user.toSafeObject());
   } catch (e) { next(e); }
@@ -72,11 +72,10 @@ exports.createUser = async (req, res, next) => {
     const exists = await User.findOne({ email: String(email).toLowerCase().trim() });
     if (exists) return res.status(409).json({ error: 'Email already registered' });
 
-    const passwordHash = await bcrypt.hash(password, 12);
     const user = await User.create({
       name,
       email,
-      passwordHash,
+      passwordHash: password,
       role: nextRole,
       team: noTeamRoles.includes(nextRole) ? undefined : isHrRole(nextRole) ? 'HR' : team,
     });
@@ -183,7 +182,7 @@ exports.setPassword = async (req, res, next) => {
     }
     const target = await User.findById(req.params.id);
     if (!target) return res.status(404).json({ error: 'Not found' });
-    target.passwordHash = await bcrypt.hash(String(password), 12);
+    target.passwordHash = String(password);
     await target.save();
     res.json({ success: true });
   } catch (e) { next(e); }

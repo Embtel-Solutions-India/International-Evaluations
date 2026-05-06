@@ -132,22 +132,22 @@ async function seed() {
     },
   });
 
-  const [sales1, sales2] = await User.insertMany([
+  const [sales1, sales2] = await User.create([
     { name: 'Marcus Williams', email: 'sales1@internationalevaluations.com', passwordHash: PLAIN_PASSWORD, role: 'user', team: 'Sales', isActive: true },
     { name: 'Sofia Reyes', email: 'sales2@internationalevaluations.com', passwordHash: PLAIN_PASSWORD, role: 'user', team: 'Sales', isActive: true },
   ]);
 
-  const [mkt1, mkt2] = await User.insertMany([
+  const [mkt1, mkt2] = await User.create([
     { name: 'Jordan Brooks', email: 'marketing1@internationalevaluations.com', passwordHash: PLAIN_PASSWORD, role: 'user', team: 'Marketing', isActive: true },
     { name: 'Aisha Mohammed', email: 'marketing2@internationalevaluations.com', passwordHash: PLAIN_PASSWORD, role: 'user', team: 'Marketing', isActive: true },
   ]);
 
-  const [dev1, dev2] = await User.insertMany([
+  const [dev1, dev2] = await User.create([
     { name: 'Bhavya Mehta', email: 'dev1@internationalevaluations.com', passwordHash: PLAIN_PASSWORD, role: 'user', team: 'Development', isActive: true },
     { name: 'Carlos Rivera', email: 'dev2@internationalevaluations.com', passwordHash: PLAIN_PASSWORD, role: 'user', team: 'Development', isActive: true },
   ]);
 
-  const [prof1, prof2] = await User.insertMany([
+  const [prof1, prof2] = await User.create([
     {
       name: 'Dr. James Okafor',
       email: 'prof1@internationalevaluations.com',
@@ -189,7 +189,7 @@ async function seed() {
     isActive: true,
   });
 
-  const [hr1, hr2] = await User.insertMany([
+  const [hr1, hr2] = await User.create([
     { name: 'Simran Kaur', email: 'hr1@internationalevaluations.com', passwordHash: PLAIN_PASSWORD, role: 'hr_user', team: 'HR', isActive: true },
     { name: 'Arjun Mehrotra', email: 'hr2@internationalevaluations.com', passwordHash: PLAIN_PASSWORD, role: 'hr_user', team: 'HR', isActive: true },
   ]);

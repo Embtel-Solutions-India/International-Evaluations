@@ -32,7 +32,7 @@ exports.getLogs = async (req, res, next) => {
     res.json({ logs, total, page: parseInt(page), pages: Math.ceil(total / limit) });
   } catch (e) { next(e); }
 };
-
+        
 exports.exportCsv = async (req, res, next) => {
   try {
     const { user, team, action, from, to } = req.query;

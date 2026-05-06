@@ -36,8 +36,8 @@ exports.review = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid review status' });
     }
 
-    if (!isSuperAdmin(actorRole)) {
-      return res.status(403).json({ error: 'Only superadmin can approve or reject leave requests' });
+    if (!isSuperAdmin(actorRole) && !isHrAdmin(actorRole)) {
+      return res.status(403).json({ error: 'Only HR admin or superadmin can review leave requests' });
     }
 
     leave.status = status;

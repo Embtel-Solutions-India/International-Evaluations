@@ -5,8 +5,11 @@ const logActivity = require('../utils/activityLogger');
 exports.sendToClient = async (req, res, next) => {
   try {
     const { evaluationOrderId, clientName, clientEmail, subject, bodyHtml } = req.body;
-    if (!clientName || !clientEmail || !subject || !bodyHtml) {
-      return res.status(400).json({ error: 'clientName, clientEmail, subject, bodyHtml are required' });
+    const email = String(clientEmail || '').trim().toLowerCase();
+    const name = String(clientName || '').trim() || email.split('@')[0] || 'Client';
+
+    if (!email || !subject || !bodyHtml) {
+      return res.status(400).json({ error: 'clientEmail, subject, bodyHtml are required' });
     }
 
     let sesMessageId;
@@ -14,7 +17,7 @@ exports.sendToClient = async (req, res, next) => {
     let errorMessage;
 
     try {
-      const result = await sendClientEmail({ toName: clientName, toEmail: clientEmail, subject, bodyHtml });
+      const result = await sendClientEmail({ toName: name, toEmail: email, subject, bodyHtml });
       sesMessageId = result?.messageId;
     } catch (e) {
       status = 'failed';
@@ -23,8 +26,8 @@ exports.sendToClient = async (req, res, next) => {
 
     const thread = await EmailThread.create({
       evaluationOrderId: evaluationOrderId || undefined,
-      clientName,
-      clientEmail,
+      clientName: name,
+      clientEmail: email,
       subject,
       direction: 'outbound',
       bodyHtml,
@@ -36,7 +39,7 @@ exports.sendToClient = async (req, res, next) => {
 
     if (evaluationOrderId) {
       await logActivity(req.user._id, req.user.team, 'email_sent', 'EmailThread', thread._id, {
-        clientEmail,
+        clientEmail: email,
         evaluationOrderId,
       });
     }

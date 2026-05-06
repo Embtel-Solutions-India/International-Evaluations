@@ -14,7 +14,7 @@ function resolveStartDate(period) {
 
 function ensureLeaderboardAccess(req, res, team) {
   const role = normalizeRole(req.user?.role);
-  const userTeam = req.user?.team;
+  const userTeam = ['Development', 'Professors'].includes(req.user?.team) ? 'Production' : req.user?.team;
   const { OVERALL_ADMIN_TEAMS, isOverallAdmin } = require('../utils/roles');
   if (role === 'superadmin') return true;
   if (isHrRole(role)) return true;
@@ -117,7 +117,7 @@ async function buildMarketingLeaderboard(period, metric) {
 async function buildProductionLeaderboard(period, metric) {
   const { now, startDate } = resolveStartDate(period);
   const units = await WorkUnit.find({
-    team: 'Production',
+    team: { $in: ['Production', 'Development', 'Professors'] },
     kind: 'ProductionUnit',
     date: { $gte: startDate, $lte: now },
   }).populate('userId', 'name team role');
@@ -125,7 +125,7 @@ async function buildProductionLeaderboard(period, metric) {
   const byUser = {};
   for (const u of units) {
     if (!u.userId) continue;
-    if (u.userId.team !== 'Production') continue;
+    if (!['Production', 'Development', 'Professors'].includes(u.userId.team)) continue;
     if (isHrRole(u.userId.role)) continue;
     if (normalizeRole(u.userId.role) === 'superadmin') continue;
     const uid = u.userId._id.toString();

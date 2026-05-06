@@ -68,10 +68,25 @@ exports.getById = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
-    const order = await EvaluationOrder.create(req.body);
+    const payload = { ...req.body };
+
+    // Normalize optional string fields that often come from forms as "".
+    ['visaCategory', 'leadSource', 'clientPhone', 'clientCountry', 'notes', 'referredBy', 'internalReviewer'].forEach((k) => {
+      if (typeof payload[k] === 'string' && !payload[k].trim()) payload[k] = undefined;
+    });
+
+    const order = await EvaluationOrder.create(payload);
     await logActivity(req.user._id, req.user.team || 'Sales', 'created_order', 'EvaluationOrder', order._id, { orderId: order.orderId });
     res.status(201).json(order);
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (e?.name === 'ValidationError') {
+      return res.status(400).json({ error: e.message });
+    }
+    if (e?.code === 11000) {
+      return res.status(409).json({ error: 'Order ID conflict. Please submit again.' });
+    }
+    next(e);
+  }
 };
 
 exports.update = async (req, res, next) => {

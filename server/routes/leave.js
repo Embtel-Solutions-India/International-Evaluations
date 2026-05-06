@@ -13,9 +13,9 @@ router.get('/team/calendar', ctrl.teamCalendar);
 // Admin-level routes
 router.get('/team', requireRole('superadmin', 'hr_admin', 'hr_user', 'overall_admin', 'admin'), ctrl.getTeamAll);
 
-// Superadmin-only routes
-router.get('/pending', requireRole('superadmin'), ctrl.getPending);
-router.get('/all', requireRole('superadmin'), ctrl.getAll);
-router.patch('/:id/review', requireRole('superadmin'), ctrl.review);
+// HR admin + superadmin routes
+router.get('/pending', requireRole('superadmin', 'hr_admin'), ctrl.getPending);
+router.get('/all', requireRole('superadmin', 'hr_admin'), ctrl.getAll);
+router.patch('/:id/review', requireRole('superadmin', 'hr_admin'), ctrl.review);
 
 module.exports = router;

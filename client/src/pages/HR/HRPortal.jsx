@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { useDispatch } from "react-redux";
 import {
-  submitLeave, reviewLeave, getPendingLeaves, getAllLeaves,
+  submitLeave, reviewLeave, getPendingLeaves, getAllLeaves, getTeamLeaves,
 } from "../../api/leaveApi.js";
 import {
   getUsers, updateUser, registerUser, deleteUser, setUserPassword,
@@ -15,7 +15,7 @@ import Modal from "../../components/common/Modal.jsx";
 import Spinner from "../../components/common/Spinner.jsx";
 import api from "../../api/axios.js";
 import { getWorkUnits } from "../../api/workUnitApi.js";
-import { normalizeRole } from "../../utils/roles.js";
+import { normalizeRole, isHrAdminRole, isSuperAdminRole } from "../../utils/roles.js";
 
 const STATUS_STYLES = {
   Pending:  "bg-yellow-100 text-yellow-700",
@@ -25,7 +25,7 @@ const STATUS_STYLES = {
 
 const TYPE_LABELS = { full_day: "Full Day", half_day: "Half Day" };
 
-const TEAM_ORDER = ["Sales", "Marketing", "Development", "Professors", "Admin"];
+const TEAM_ORDER = ["Sales", "Marketing", "Development", "Professors", "Admin", "HR"];
 const IE_TEAMS   = ["All Teams", ...TEAM_ORDER];
 
 const TEAM_COLORS = {
@@ -129,14 +129,26 @@ export default function HRPortal() {
 
   // ── Data loaders ───────────────────────────────────────────
   const loadCoreData = async () => {
-    const [pendingLeaves, all, userList] = await Promise.all([
-      getPendingLeaves(),
-      getAllLeaves(),
-      getUsers(),
-    ]);
-    setPending(pendingLeaves);
-    setAllLeaves(all);
-    setUsers(userList);
+    const actorRole = normalizeRole(user?.role);
+    if (actorRole === 'hr_admin' || actorRole === 'superadmin') {
+      const [pendingLeaves, all, userList] = await Promise.all([
+        getPendingLeaves(),
+        getAllLeaves(),
+        getUsers(),
+      ]);
+      setPending(pendingLeaves);
+      setAllLeaves(all);
+      setUsers(userList);
+    } else {
+      // team admins: read-only view of their team's leaves
+      const [teamLeaves, userList] = await Promise.all([
+        getTeamLeaves(),
+        getUsers(),
+      ]);
+      setPending([]);
+      setAllLeaves(teamLeaves);
+      setUsers(userList);
+    }
   };
 
   const loadPerformanceData = async (from, to) => {
@@ -196,8 +208,8 @@ export default function HRPortal() {
       dispatch(showToast({ message: `Leave ${status.toLowerCase()}` }));
       setReviewingId(null); setReviewNote("");
       loadCoreData();
-    } catch {
-      dispatch(showToast({ message: "Review failed", type: "error" }));
+    } catch (err) {
+      dispatch(showToast({ message: err.response?.data?.error || "Review failed", type: "error" }));
     }
   };
 
@@ -330,6 +342,24 @@ export default function HRPortal() {
         : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
     }`;
 
+  const isOwnLeaveRequest = (req) => req?.userId?._id === user?._id;
+
+  const canReview = (req) => {
+    const actorRole = normalizeRole(user?.role);
+    if (isOwnLeaveRequest(req)) return false;
+    const targetRole = normalizeRole(req?.userId?.role);
+    if (actorRole === 'superadmin') return targetRole === 'hr_admin';
+    if (actorRole === 'hr_admin') return targetRole !== 'hr_admin';
+    return false;
+  };
+
+  const reviewBlockReason = (req) => {
+    if (isOwnLeaveRequest(req)) return 'Cannot review own request';
+    const targetRole = normalizeRole(req?.userId?.role);
+    if (targetRole === 'hr_admin') return 'Superadmin review required';
+    return null;
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
@@ -387,57 +417,61 @@ export default function HRPortal() {
             </div>
           </div>
 
-          {/* Pending approvals */}
-          <div className="card p-5">
-            <h3 className="font-semibold text-gray-900 mb-4">
-              Pending Approvals ({filteredPending.length})
-            </h3>
-            {filteredPending.length === 0 ? (
-              <p className="text-sm text-gray-400">
-                No pending requests{leaveTeamFilter !== "All Teams" ? ` for ${leaveTeamFilter}` : ""}.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {filteredPending.map(req => (
-                  <div key={req._id} className="flex items-start justify-between gap-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="font-medium text-gray-900">{req.userId?.name || "Unknown"}</p>
-                        <TeamBadge team={req.userId?.team} />
+          {/* Pending approvals — hr_admin and superadmin only */}
+          {(isHrAdminRole(user?.role) || isSuperAdminRole(user?.role)) && (
+            <div className="card p-5">
+              <h3 className="font-semibold text-gray-900 mb-4">
+                Pending Approvals ({filteredPending.length})
+              </h3>
+              {filteredPending.length === 0 ? (
+                <p className="text-sm text-gray-400">
+                  No pending requests{leaveTeamFilter !== "All Teams" ? ` for ${leaveTeamFilter}` : ""}.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {filteredPending.map(req => (
+                    <div key={req._id} className="flex items-start justify-between gap-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="font-medium text-gray-900">{req.userId?.name || "Unknown"}</p>
+                          <TeamBadge team={req.userId?.team} />
+                        </div>
+                        <p className="text-sm text-gray-600">
+                          {req.dates?.map(formatDate).join(", ")} — {TYPE_LABELS[req.type]}
+                        </p>
+                        {req.reason && (
+                          <p className="text-xs text-gray-500 mt-1 italic">"{req.reason}"</p>
+                        )}
                       </div>
-                      <p className="text-sm text-gray-600">
-                        {req.dates?.map(formatDate).join(", ")} — {TYPE_LABELS[req.type]}
-                      </p>
-                      {req.reason && (
-                        <p className="text-xs text-gray-500 mt-1 italic">"{req.reason}"</p>
+                      {reviewingId === req._id ? (
+                        <div className="flex flex-col gap-2 min-w-[200px]">
+                          <input className="input text-xs" placeholder="Optional note…" value={reviewNote}
+                            onChange={e => setReviewNote(e.target.value)} />
+                          <div className="flex gap-2">
+                            <button onClick={() => handleReview(req._id, "Approved")} className="btn-primary text-xs py-1 flex items-center gap-1">
+                              <Check size={12} /> Approve
+                            </button>
+                            <button onClick={() => handleReview(req._id, "Rejected")} className="btn-secondary text-xs py-1 flex items-center gap-1 text-red-600 border-red-200">
+                              <X size={12} /> Reject
+                            </button>
+                            <button onClick={() => setReviewingId(null)} className="text-xs text-gray-400 hover:text-gray-600">
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : canReview(req) ? (
+                        <button onClick={() => setReviewingId(req._id)} className="btn-secondary text-xs py-1 flex items-center gap-1">
+                          <Clock size={12} /> Review
+                        </button>
+                      ) : (
+                        <span className="text-xs text-gray-500">{reviewBlockReason(req)}</span>
                       )}
                     </div>
-                    {reviewingId === req._id ? (
-                      <div className="flex flex-col gap-2 min-w-[200px]">
-                        <input className="input text-xs" placeholder="Optional note…" value={reviewNote}
-                          onChange={e => setReviewNote(e.target.value)} />
-                        <div className="flex gap-2">
-                          <button onClick={() => handleReview(req._id, "Approved")} className="btn-primary text-xs py-1 flex items-center gap-1">
-                            <Check size={12} /> Approve
-                          </button>
-                          <button onClick={() => handleReview(req._id, "Rejected")} className="btn-secondary text-xs py-1 flex items-center gap-1 text-red-600 border-red-200">
-                            <X size={12} /> Reject
-                          </button>
-                          <button onClick={() => setReviewingId(null)} className="text-xs text-gray-400 hover:text-gray-600">
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button onClick={() => setReviewingId(req._id)} className="btn-secondary text-xs py-1 flex items-center gap-1">
-                        <Clock size={12} /> Review
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* All requests */}
           <div className="card p-5">
@@ -785,6 +819,7 @@ export default function HRPortal() {
                     <option>Development</option>
                     <option>Professors</option>
                     <option>Admin</option>
+                    <option>HR</option>
                   </select>
                 </div>
               )}
@@ -842,6 +877,7 @@ export default function HRPortal() {
                 <option>Development</option>
                 <option>Professors</option>
                 <option>Admin</option>
+                <option>HR</option>
               </select>
             </div>
             <div>

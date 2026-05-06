@@ -150,9 +150,8 @@ export default function OrderBoard() {
       setForm(BLANK_ORDER);
       load();
     } catch (err) {
-      const msg = err?.response?.status === 403
-        ? 'Permission denied.'
-        : 'Failed to create order.';
+      const msg = err?.response?.data?.error ||
+        (err?.response?.status === 403 ? 'Permission denied.' : 'Failed to create order.');
       dispatch(showToast({ message: msg, type: 'error' }));
     } finally {
       setSaving(false);

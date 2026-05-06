@@ -47,12 +47,11 @@ exports.register = async (req, res, next) => {
     const exists = await User.findOne({ email });
     if (exists) return res.status(409).json({ error: 'Email already registered' });
 
-    const passwordHash = await bcrypt.hash(password, 12);
     const normalizedTeam = isHrRole(roleToCreate) ? 'HR' : team;
     const user = await User.create({
       name,
       email,
-      passwordHash,
+      passwordHash: password,
       role: roleToCreate,
       team: noTeamRoles.includes(roleToCreate) ? undefined : normalizedTeam,
     });

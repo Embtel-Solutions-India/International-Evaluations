@@ -32,7 +32,7 @@ async function getFromAddress() {
 // Generic send helper — all other functions call this.
 async function sendEmail({ to, subject, html, replyTo }) {
   const transport = await getTransporter();
-  if (!transport) return null;
+  if (!transport) throw new Error('SMTP is not configured. Contact an admin to set up email settings.');
   const from = await getFromAddress();
   const msg = { from, to, subject, html };
   if (replyTo) msg.replyTo = replyTo;

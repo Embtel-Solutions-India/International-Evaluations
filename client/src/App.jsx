@@ -22,6 +22,7 @@ import KpiPage from "./pages/Kpi/KpiPage.jsx";
 import Leaderboard from "./pages/Leaderboard/Leaderboard.jsx";
 import LeavePage from "./pages/Leave/LeavePage.jsx";
 import HRPortal from "./pages/HR/HRPortal.jsx";
+import HRUserManagement from "./pages/HR/HRUserManagement.jsx";
 import AuditLog from "./pages/Audit/AuditLog.jsx";
 import EodReport from "./pages/Eod/EodReport.jsx";
 import OrgSettings from "./pages/Settings/OrgSettings.jsx";
@@ -249,8 +250,16 @@ export default function App() {
           <Route
             path="hr"
             element={
-              <ProtectedRoute roles={["superadmin"]}>
+              <ProtectedRoute roles={["superadmin", "hr_admin"]}>
                 <HRPortal />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="hr/users"
+            element={
+              <ProtectedRoute roles={["superadmin", "hr_admin"]}>
+                <HRUserManagement />
               </ProtectedRoute>
             }
           />
