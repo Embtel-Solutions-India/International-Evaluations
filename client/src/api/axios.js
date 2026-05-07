@@ -15,8 +15,7 @@ api.interceptors.response.use(
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
-      !isAuthEndpoint(originalRequest.url) &&
-      originalRequest.headers?.Authorization
+      !isAuthEndpoint(originalRequest.url)
     ) {
       originalRequest._retry = true;
       try {
@@ -26,8 +25,9 @@ api.interceptors.response.use(
           api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
           originalRequest.headers = originalRequest.headers || {};
           originalRequest.headers['Authorization'] = `Bearer ${token}`;
+          return api(originalRequest);
         }
-        return api(originalRequest);
+        return Promise.reject(error);
       } catch {
         delete api.defaults.headers.common['Authorization'];
         window.dispatchEvent(new CustomEvent('auth:unauthorized'));

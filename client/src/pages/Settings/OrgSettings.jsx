@@ -221,8 +221,8 @@ export default function OrgSettings() {
     }
   };
 
-  if (!isAdmin && !isSuperAdmin) {
-    return <div className="text-center py-24 text-gray-400">Admin access required.</div>;
+  if (!isSuperAdmin) {
+    return <div className="text-center py-24 text-gray-400">Super Admin access required.</div>;
   }
 
   if (loading) {

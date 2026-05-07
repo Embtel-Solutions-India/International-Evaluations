@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
-import { Menu, Video, Bell, Plus, LogOut } from "lucide-react";
+import { Menu, Video, Bell, LogOut } from "lucide-react";
 import { format } from "date-fns";
 import { toggleSidebar } from "../../store/uiSlice.js";
 import { logout } from "../../store/authSlice.js";
@@ -9,11 +8,10 @@ import { useAuth } from "../../hooks/useAuth.js";
 import { getNotifications, markAllRead } from "../../api/notificationApi.js";
 import { getOrgSettings } from "../../api/orgApi.js";
 import NotificationPanel from "../common/NotificationPanel.jsx";
-import { isHrAdminRole, normalizeRole } from "../../utils/roles.js";
+import { normalizeRole } from "../../utils/roles.js";
 
 export default function Topbar() {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -112,8 +110,8 @@ export default function Topbar() {
       </div>
 
       <div className="flex items-center gap-2">
-        {/* CEO Zoom Quick-Join */}
-        {zoomLink && !isHrAdminRole(normalizedRole) && (
+        {/* Join Meeting */}
+        {zoomLink && (
           <a
             href={zoomLink}
             target="_blank"
@@ -123,17 +121,6 @@ export default function Topbar() {
             <Video size={14} />
             Join Meeting
           </a>
-        )}
-
-        {/* New Work Unit */}
-        {normalizedRole !== "hr_admin" && (
-          <button
-            onClick={() => navigate("/work-units/new")}
-            className="flex items-center gap-1 btn-primary text-sm"
-          >
-            <Plus size={14} />
-            <span className="hidden sm:inline">New Work Unit</span>
-          </button>
         )}
 
         {/* Notification Bell */}
