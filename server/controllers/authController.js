@@ -5,7 +5,7 @@ const logActivity = require('../utils/activityLogger');
 const { normalizeRole, isHrAdmin, isHrRole } = require('../utils/roles');
 
 const signAccess = (payload) =>
-  jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' });
+  jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15h' });
 
 const signRefresh = (payload) =>
   jwt.sign(payload, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' });

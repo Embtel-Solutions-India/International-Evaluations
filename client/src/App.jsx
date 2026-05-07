@@ -226,7 +226,7 @@ export default function App() {
           <Route
             path="settings"
             element={
-              <ProtectedRoute roles={["admin", "superadmin"]}>
+              <ProtectedRoute roles={["superadmin"]}>
                 <OrgSettings />
               </ProtectedRoute>
             }

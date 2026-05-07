@@ -43,7 +43,7 @@ const navItems = [
   { to: "/leave",      label: "Leave",             Icon: CalendarOff,               roles: ALL_ROLES },
   { to: "/eod",        label: "EOD Reports",       Icon: FileText,                  roles: ALL_ROLES },
   { to: "/team",       label: "Team View",         Icon: Users,                     roles: ADMIN_UP  },
-  { to: "/settings",   label: "Settings",          Icon: Settings,                  roles: ADMIN_UP  },
+  { to: "/settings",   label: "Settings",          Icon: Settings,                  roles: SA_ONLY   },
   { to: "/hr",         label: "HR Portal",         Icon: Briefcase,  end: true,       roles: HR_UP     },
   { to: "/hr/users",   label: "Employees",         Icon: UsersRound,                roles: HR_UP     },
   { to: "/audit",      label: "Audit Log",         Icon: ShieldCheck,               roles: SA_ONLY   },
